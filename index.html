@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FEVERWORK Content Studio - 공릉스테이션</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Marked.js (Markdown Parser) -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    /* 피버워크 브랜드 팔레트 변수 정의 */
+    :root {
+      --fw-cream: #F7F1E6;      /* 바탕 크림 */
+      --fw-ink: #1D1D1F;        /* 글자 잉크 */
+      --fw-blue: #0061A4;       /* 포인트 블루 */
+      --fw-gray: #8B909A;       /* 보조 회색 */
+      --fw-border: #B0A898;     /* 박스 선 */
+      --fw-char: #2B2A27;       /* Char */
+      --fw-ember: #B5502E;      /* Ember */
+      --fw-linen: #F1EADD;      /* Linen */
+    }
+
+    body {
+      background-color: var(--fw-cream);
+      color: var(--fw-ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+    }
+
+    /* 피버워크 커스텀 스크롤바 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--fw-cream); }
+    ::-webkit-scrollbar-thumb { background: var(--fw-border); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--fw-gray); }
+
+    /* 프리뷰 아티클 타이포그래피 */
+    .prose h1 { font-size: 1.55rem; font-weight: 800; margin-bottom: 1.2rem; color: var(--fw-char); line-height: 1.35; }
+    .prose h2 { font-size: 1.25rem; font-weight: 700; margin-top: 1.8rem; margin-bottom: 0.8rem; color: var(--fw-blue); border-bottom: 2px solid var(--fw-border); padding-bottom: 0.35rem; }
+    .prose h3 { font-size: 1.08rem; font-weight: 600; margin-top: 1.3rem; margin-bottom: 0.5rem; color: var(--fw-ember); }
+    .prose p { margin-bottom: 1rem; line-height: 1.85; color: var(--fw-ink); word-break: keep-all; font-size: 0.95rem; }
+    .prose ul, .prose ol { margin-left: 1.3rem; margin-bottom: 1.2rem; list-style-type: disc; }
+    .prose li { margin-bottom: 0.4rem; line-height: 1.6; }
+    .prose blockquote {
+      border-left: 4px solid var(--fw-blue);
+      padding-left: 1rem;
+      color: var(--fw-char);
+      background: var(--fw-linen);
+      padding-top: 0.7rem;
+      padding-bottom: 0.7rem;
+      margin: 1.2rem 0;
+      border-radius: 0 0.5rem 0.5rem 0;
+      font-size: 0.9rem;
+    }
+    .prose strong { color: var(--fw-char); font-weight: 700; }
+
+    .spinner {
+      width: 1rem;
+      height: 1rem;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .tone-card:has(input:checked),
+    .length-card:has(input:checked) {
+      border-color: var(--fw-blue);
+      background: var(--fw-linen);
+      box-shadow: 0 0 0 1px var(--fw-blue);
+    }
+
+    select:focus,
+    input:focus,
+    textarea:focus {
+      border-color: var(--fw-blue) !important;
+      box-shadow: 0 0 0 2px rgba(0, 97, 164, 0.15);
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+  <!-- 헤더 -->
+  <header class="px-6 py-3 flex items-center justify-between shrink-0 shadow-sm border-b" style="background-color: #ffffff; border-color: var(--fw-border);">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white font-extrabold text-xs tracking-wider shadow" style="background-color: var(--fw-blue);">
+        FW
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base font-bold leading-none" style="color: var(--fw-char);">피버워크 공릉스테이션</h1>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded text-white" style="background-color: var(--fw-ember);">Content Studio</span>
+        </div>
+        <p class="text-xs mt-0.5" style="color: var(--fw-gray);">공릉역 로컬 워크스페이스 블로그 포스팅 자동화 엔진</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 rounded-lg px-3 py-1.5 border" style="background-color: var(--fw-cream); border-color: var(--fw-border);">
+        <span class="w-2 h-2 rounded-full" id="keyStatus" style="background-color: var(--fw-gray);"></span>
+        <input type="password" id="apiKey" placeholder="Gemini API Key (AIzaSy...)"
+               class="bg-transparent text-xs w-52 outline-none font-mono" style="color: var(--fw-ink);"
+               autocomplete="off">
+      </div>
+      <button type="button" onclick="saveApiKeyManually()" class="text-xs font-semibold px-3 py-1.5 rounded-lg border transition hover:opacity-80"
+              style="background-color: #ffffff; border-color: var(--fw-border); color: var(--fw-char);">
+        키 저장
+      </button>
+    </div>
+  </header>
+
+  <!-- 메인 2분할 레이아웃 -->
+  <main class="flex-1 flex overflow-hidden">
+
+    <!-- [좌측] 기획 & 옵션 패널 -->
+    <aside class="w-[440px] flex flex-col shrink-0 overflow-y-auto p-5 gap-4 border-r" style="background-color: #ffffff; border-color: var(--fw-border);">
+
+      <!-- 1. 지점 및 타겟 페르소나 설정 -->
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--fw-blue);">
+          1. 타겟 독자 (페르소나) 선택
+        </label>
+
+        <!-- 고정 대상 지점 배지 -->
+        <div class="p-2.5 rounded-lg mb-2.5 flex items-center justify-between border" style="background-color: var(--fw-cream); border-color: var(--fw-border);">
+          <span class="text-xs font-bold" style="color: var(--fw-char);">📍 대상 지점: 피버워크 공릉스테이션</span>
+          <span class="text-[10px] font-semibold text-white px-2 py-0.5 rounded" style="background-color: var(--fw-blue);">고정 지점</span>
+        </div>
+
+        <label class="text-[11px] font-semibold block mb-1" style="color: var(--fw-gray);">글을 읽을 핵심 타겟</label>
+        <select id="personaSelect" class="w-full text-xs border rounded-lg p-2.5 font-medium outline-none" style="background-color: var(--fw-cream); border-color: var(--fw-border); color: var(--fw-ink);">
+          <option value="노원·중랑·도봉에 거주하는 30~40대 1인 전문직 및 프리랜서 (세무사, 개발자, 디자이너, 기획자 등 통근 스트레스 없는 집중 업무 환경을 찾는 타겟)">
+            1. 노원·중랑·도봉 3040 1인 전문직·프리랜서
+          </option>
+          <option value="집에서 일하는 스마트스토어 셀러, 외부 출강 강사, 1인 예비 창업자 (사업자 주소지 등록과 미팅 및 가벼운 라운지 업무가 필요한 타겟)">
+            2. 비상주 + 오픈라운지: 셀러·강사·예비 창업자
+          </option>
+          <option value="학부모가 직접 결제하고 고등학생/N수생 자녀가 이용하는 수험생 가구 (스터디카페보다 안전하고 몰입도 높은 집중 좌석을 찾는 학부모/학생 타겟)">
+            3. 예비고3: 부모 결제 & 집중 수험생
+          </option>
+          <option value="퇴근 후 자기계발, 부업, 사이드 프로젝트를 진행하는 직장인 (피버클럽, 결심중독자 커뮤니티 및 갓생 워크라이프 타겟)">
+            4. 퇴근 후 직장인 (피버클럽·결심중독자)
+          </option>
+          <option value="조용한 1인 포커스 부스에서 방해 없이 화상면접(Zoom)을 보거나 이직 준비 포트폴리오를 다듬는 이직자 및 취준생">
+            5. 화상면접 이직자·취준생
+          </option>
+          <option value="과제, 시험공부, 팀플을 위해 눈치 보지 않고 콘센트와 커피가 완비된 쾌적한 작업 공간을 찾는 인근 대학생 및 카공족">
+            6. 근처 대학생·카공족
+          </option>
+        </select>
+      </div>
+
+      <!-- 2. 주제 및 핵심 키워드 -->
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--fw-blue);">
+          2. 글 주제 및 서브 키워드
+        </label>
+        <input type="text" id="topicInput" placeholder="예: 공릉역 도보 1분, 퇴근 후 나만의 몰입 아지트"
+               class="w-full text-xs border rounded-lg p-2.5 font-medium outline-none mb-2" style="background-color: var(--fw-cream); border-color: var(--fw-border); color: var(--fw-ink);">
+        <input type="text" id="keywordsInput" placeholder="서브 키워드 (쉼표 구분: 공릉스테이션, 24시몰입존, 화상면접룸)"
+               class="w-full text-xs border rounded-lg p-2.5 outline-none" style="background-color: var(--fw-cream); border-color: var(--fw-border); color: var(--fw-ink);">
+      </div>
+
+      <!-- 3. 톤앤매너 -->
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--fw-blue);">
+          3. 글 톤앤매너
+        </label>
+        <div class="flex flex-col gap-1.5">
+          <label class="tone-card flex items-start gap-2.5 border rounded-xl p-2.5 cursor-pointer transition" style="border-color: var(--fw-border); background: #fff;">
+            <input type="radio" name="tone" value="professional" class="mt-1 accent-[#0061A4]" checked>
+            <span>
+              <span class="block text-xs font-bold" style="color: var(--fw-char);">전문적이고 신뢰감 있는 톤</span>
+              <span class="block text-[11px] mt-0.5" style="color: var(--fw-gray);">비즈니스·B2B에 맞는 차분하고 근거 있는 문체</span>
+            </span>
+          </label>
+          <label class="tone-card flex items-start gap-2.5 border rounded-xl p-2.5 cursor-pointer transition" style="border-color: var(--fw-border); background: #fff;">
+            <input type="radio" name="tone" value="friendly" class="mt-1 accent-[#0061A4]">
+            <span>
+              <span class="block text-xs font-bold" style="color: var(--fw-char);">친근하고 발랄한 톤</span>
+              <span class="block text-[11px] mt-0.5" style="color: var(--fw-gray);">일상 대화처럼 밝고 부담 없는 라이프스타일 문체</span>
+            </span>
+          </label>
+          <label class="tone-card flex items-start gap-2.5 border rounded-xl p-2.5 cursor-pointer transition" style="border-color: var(--fw-border); background: #fff;">
+            <input type="radio" name="tone" value="storytelling" class="mt-1 accent-[#0061A4]">
+            <span>
+              <span class="block text-xs font-bold" style="color: var(--fw-char);">스토리텔링형</span>
+              <span class="block text-[11px] mt-0.5" style="color: var(--fw-gray);">경험과 서사로 끌어가는 에세이·내러티브 문체</span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 4. 글자 수 -->
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--fw-blue);">
+          4. 글자 수
+        </label>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="length-card border rounded-xl p-3 text-center cursor-pointer transition" style="border-color: var(--fw-border); background: #fff;">
+            <input type="radio" name="length" value="1000" class="sr-only" checked>
+            <span class="block text-sm font-bold" style="color: var(--fw-char);">1,000자</span>
+            <span class="block text-[11px] mt-0.5" style="color: var(--fw-gray);">짧고 핵심만</span>
+          </label>
+          <label class="length-card border rounded-xl p-3 text-center cursor-pointer transition" style="border-color: var(--fw-border); background: #fff;">
+            <input type="radio" name="length" value="2000" class="sr-only">
+            <span class="block text-sm font-bold" style="color: var(--fw-char);">2,000자</span>
+            <span class="block text-[11px] mt-0.5" style="color: var(--fw-gray);">상세 롱폼</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 생성 버튼 -->
+      <div class="mt-auto pt-2 sticky bottom-0 pb-1" style="background-color: #ffffff;">
+        <button type="button" id="generateBtn" onclick="generateBlog()"
+                class="w-full text-white font-bold text-sm py-3 rounded-xl shadow-md transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed hover:opacity-90"
+                style="background-color: var(--fw-blue); box-shadow: 0 8px 20px rgba(0, 97, 164, 0.22);">
+          <span id="btnLabel">블로그 글 생성하기</span>
+        </button>
+        <p id="errorMsg" class="hidden mt-2 text-xs rounded-lg px-3 py-2 border"
+           style="color: var(--fw-ember); background: #FBECEA; border-color: #E8B4A4;"></p>
+      </div>
+    </aside>
+
+    <!-- [우측] 결과 패널 -->
+    <section class="flex-1 flex flex-col overflow-hidden" style="background-color: var(--fw-cream);">
+      <div class="px-6 py-3 border-b flex items-center justify-between shrink-0" style="background-color: #ffffff; border-color: var(--fw-border);">
+        <div>
+          <h2 class="text-sm font-bold" style="color: var(--fw-char);">생성된 콘텐츠</h2>
+          <p class="text-[11px]" style="color: var(--fw-gray);" id="resultMeta">아직 생성된 글이 없습니다</p>
+        </div>
+        <button type="button" id="copyBtn" onclick="copyBody()" disabled
+                class="text-xs font-semibold px-3 py-1.5 rounded-lg border disabled:opacity-40 disabled:cursor-not-allowed transition hover:opacity-80"
+                style="background-color: #ffffff; border-color: var(--fw-border); color: var(--fw-char);">
+          본문 클립보드 복사
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-6" id="resultScroll">
+        <!-- 빈 상태 -->
+        <div id="emptyState" class="h-full flex flex-col items-center justify-center text-center">
+          <div class="w-14 h-14 rounded-2xl border flex items-center justify-center mb-4 shadow-sm"
+               style="background: #ffffff; border-color: var(--fw-border);">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" style="color: var(--fw-blue);" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+            </svg>
+          </div>
+          <p class="text-sm font-medium" style="color: var(--fw-char);">왼쪽에서 페르소나와 주제를 설정해 주세요</p>
+          <p class="text-xs mt-1" style="color: var(--fw-gray);">Gemini 2.5 Flash가 공릉스테이션 맞춤 초안을 작성합니다</p>
+        </div>
+
+        <!-- 로딩 -->
+        <div id="loadingState" class="hidden h-full flex-col items-center justify-center text-center">
+          <div class="w-10 h-10 border-4 rounded-full animate-spin mb-4"
+               style="border-color: var(--fw-linen); border-top-color: var(--fw-blue);"></div>
+          <p class="text-sm font-semibold" style="color: var(--fw-char);">글을 작성하고 있습니다…</p>
+          <p class="text-xs mt-1" style="color: var(--fw-gray);">보통 10~30초 정도 걸려요</p>
+        </div>
+
+        <!-- 결과 카드 -->
+        <div id="resultCard" class="hidden max-w-3xl mx-auto">
+          <article class="rounded-2xl border shadow-sm p-7 md:p-9 prose"
+                   style="background: #ffffff; border-color: var(--fw-border);">
+            <div id="articleBody"></div>
+            <div id="tagsWrap" class="hidden mt-8 pt-6 border-t" style="border-color: var(--fw-linen);">
+              <p class="text-xs font-bold uppercase tracking-wider mb-2.5 !mt-0" style="color: var(--fw-gray);">추천 태그</p>
+              <div id="tagList" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "feverwork_gongneung_gemini_api_key";
+    const MODEL = "gemini-2.5-flash";
+    const BRANCH = "피버워크 공릉스테이션";
+
+    const toneMap = {
+      professional: "전문적이고 신뢰감 있는 톤. 객관적 근거와 명확한 논리를 중시하는 비즈니스 블로그 문체.",
+      friendly: "친근하고 발랄한 톤. 일상 대화처럼 가볍고 밝은 라이프스타일 블로그 문체.",
+      storytelling: "스토리텔링형. 경험과 서사로 독자를 끌어들이는 에세이·내러티브 문체.",
+    };
+
+    let lastPlainText = "";
+
+    const apiKeyInput = document.getElementById("apiKey");
+    const keyStatus = document.getElementById("keyStatus");
+
+    function updateKeyStatus() {
+      keyStatus.style.backgroundColor = apiKeyInput.value.trim()
+        ? "var(--fw-blue)"
+        : "var(--fw-gray)";
+    }
+
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) apiKeyInput.value = saved;
+    updateKeyStatus();
+
+    apiKeyInput.addEventListener("input", updateKeyStatus);
+    apiKeyInput.addEventListener("blur", () => {
+      const k = apiKeyInput.value.trim();
+      if (k) localStorage.setItem(STORAGE_KEY, k);
+      updateKeyStatus();
+    });
+
+    function saveApiKeyManually() {
+      const k = apiKeyInput.value.trim();
+      if (!k) {
+        showError("API Key를 입력한 뒤 저장해 주세요.");
+        return;
+      }
+      localStorage.setItem(STORAGE_KEY, k);
+      updateKeyStatus();
+      hideError();
+      const btn = document.querySelector('button[onclick="saveApiKeyManually()"]');
+      if (btn) {
+        const prev = btn.textContent;
+        btn.textContent = "저장됨";
+        setTimeout(() => { btn.textContent = prev; }, 1200);
+      }
+    }
+
+    function showError(msg) {
+      const el = document.getElementById("errorMsg");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+    function hideError() {
+      document.getElementById("errorMsg").classList.add("hidden");
+    }
+
+    function setLoading(on) {
+      const btn = document.getElementById("generateBtn");
+      const label = document.getElementById("btnLabel");
+      btn.disabled = on;
+
+      if (on) {
+        document.getElementById("emptyState").classList.add("hidden");
+        document.getElementById("resultCard").classList.add("hidden");
+        document.getElementById("loadingState").classList.remove("hidden");
+        document.getElementById("loadingState").classList.add("flex");
+        label.textContent = "생성 중…";
+        if (!btn.querySelector(".spinner")) {
+          const s = document.createElement("span");
+          s.className = "spinner";
+          btn.prepend(s);
+        }
+      } else {
+        document.getElementById("loadingState").classList.add("hidden");
+        document.getElementById("loadingState").classList.remove("flex");
+        label.textContent = "블로그 글 생성하기";
+        btn.querySelector(".spinner")?.remove();
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function parseModelJson(raw) {
+      let cleaned = raw.trim();
+      const fence = cleaned.match(/^```(?:json)?\s*([\s\S]*?)```$/i);
+      if (fence) cleaned = fence[1].trim();
+      try {
+        return JSON.parse(cleaned);
+      } catch {
+        return { title: "생성된 블로그 글", body: raw, tags: [] };
+      }
+    }
+
+    function personaLabel() {
+      const sel = document.getElementById("personaSelect");
+      return sel.options[sel.selectedIndex]?.text?.trim() || "타겟 독자";
+    }
+
+    function renderResult(data, meta) {
+      const title = data.title || "생성된 블로그 글";
+      const body = data.body || data.content || "";
+      const tags = Array.isArray(data.tags) ? data.tags : [];
+
+      const md = body.trim().startsWith("#")
+        ? body
+        : `# ${title}\n\n${body}`;
+
+      document.getElementById("articleBody").innerHTML = marked.parse(md);
+
+      const tagsWrap = document.getElementById("tagsWrap");
+      const tagList = document.getElementById("tagList");
+      if (tags.length) {
+        tagsWrap.classList.remove("hidden");
+        tagList.innerHTML = tags.map((t) => {
+          const tag = String(t).replace(/^#/, "");
+          return `<span class="inline-block text-xs font-semibold px-2.5 py-1 rounded-full border" style="background: var(--fw-linen); color: var(--fw-blue); border-color: var(--fw-border);">#${escapeHtml(tag)}</span>`;
+        }).join("");
+      } else {
+        tagsWrap.classList.add("hidden");
+        tagList.innerHTML = "";
+      }
+
+      lastPlainText = [
+        title,
+        "",
+        body.replace(/^#+\s+/gm, "").trim(),
+        tags.length ? "\n태그: " + tags.map((t) => "#" + String(t).replace(/^#/, "")).join(" ") : "",
+      ].join("\n").trim();
+
+      document.getElementById("emptyState").classList.add("hidden");
+      document.getElementById("loadingState").classList.add("hidden");
+      document.getElementById("loadingState").classList.remove("flex");
+      document.getElementById("resultCard").classList.remove("hidden");
+      document.getElementById("copyBtn").disabled = false;
+      document.getElementById("resultMeta").textContent = meta;
+      document.getElementById("resultScroll").scrollTop = 0;
+    }
+
+    function buildPrompt({ persona, topic, keywords, tone, length }) {
+      return `당신은 공유오피스 브랜드 '피버워크(FEVERWORK)'의 공릉스테이션 전담 콘텐츠 마케터입니다.
+한국어 네이버 블로그 글을 작성하세요.
+
+[브랜드 · 지점]
+- 지점: ${BRANCH}
+- 위치 맥락: 공릉역 인근 로컬 워크스페이스 (도보 접근성, 집중 업무·스터디·화상면접 등 몰입 공간)
+- 과장·허위 혜택 금지. 불확실한 시설/가격은 일반화하거나 문의 권장으로 표현
+
+[타겟 페르소나]
+${persona}
+
+[작성 조건]
+- 글 주제: ${topic}
+- 서브 키워드(본문에 자연스럽게 녹일 것): ${keywords || "(없음)"}
+- 톤앤매너: ${toneMap[tone]}
+- 본문 분량: 한국어 기준 약 ${length}자 (공백 포함, ±15% 허용)
+- 구조: 매력적인 제목 + H2/H3 소제목 + 읽기 쉬운 본문
+- 마크다운 사용 (##, ###, -, >, ** 등)
+- 검색 키워드를 자연스럽게 배치하고, 첫 문단에서 핵심 가치를 빠르게 제시
+- 본문(body)에는 H1(#) 제목을 넣지 말고 H2부터 시작
+- 페르소나의 고민·욕구에 직접 응답하는 문장 포함
+
+[출력 형식 — 반드시 아래 JSON만 출력. 설명문·코드펜스 금지]
+{
+  "title": "블로그 제목",
+  "body": "마크다운 본문",
+  "tags": ["태그1", "태그2", "태그3", "태그4", "태그5"]
+}`;
+    }
+
+    async function callGemini(apiKey, prompt) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.85,
+            maxOutputTokens: 8192,
+            responseMimeType: "application/json",
+          },
+        }),
+      });
+
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(payload?.error?.message || `API 요청 실패 (${res.status})`);
+      }
+
+      const text = payload?.candidates?.[0]?.content?.parts
+        ?.map((p) => p.text || "")
+        .join("")
+        .trim();
+
+      if (!text) {
+        const reason = payload?.candidates?.[0]?.finishReason;
+        throw new Error(
+          reason
+            ? `응답을 받지 못했습니다. (finishReason: ${reason})`
+            : "모델 응답이 비어 있습니다. API 키와 할당량을 확인해 주세요."
+        );
+      }
+      return text;
+    }
+
+    async function generateBlog() {
+      hideError();
+
+      const apiKey = apiKeyInput.value.trim();
+      const topic = document.getElementById("topicInput").value.trim();
+      const keywords = document.getElementById("keywordsInput").value.trim();
+      const persona = document.getElementById("personaSelect").value;
+      const tone = document.querySelector('input[name="tone"]:checked')?.value || "professional";
+      const length = document.querySelector('input[name="length"]:checked')?.value || "1000";
+
+      if (!apiKey) {
+        showError("헤더에 Gemini API Key를 입력해 주세요.");
+        apiKeyInput.focus();
+        return;
+      }
+      if (!topic) {
+        showError("글 주제를 입력해 주세요.");
+        document.getElementById("topicInput").focus();
+        return;
+      }
+
+      localStorage.setItem(STORAGE_KEY, apiKey);
+      updateKeyStatus();
+      setLoading(true);
+
+      try {
+        const raw = await callGemini(apiKey, buildPrompt({ persona, topic, keywords, tone, length }));
+        const data = parseModelJson(raw);
+        if (!(data.body || data.content)) {
+          throw new Error("본문 내용을 파싱하지 못했습니다. 다시 시도해 주세요.");
+        }
+        const meta = `${BRANCH} · ${personaLabel()} · 약 ${Number(length).toLocaleString()}자`;
+        renderResult(data, meta);
+      } catch (err) {
+        if (document.getElementById("articleBody").innerHTML.trim()) {
+          document.getElementById("resultCard").classList.remove("hidden");
+        } else {
+          document.getElementById("emptyState").classList.remove("hidden");
+        }
+        showError(err.message || "알 수 없는 오류가 발생했습니다.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function copyBody() {
+      if (!lastPlainText) return;
+      const btn = document.getElementById("copyBtn");
+      try {
+        await navigator.clipboard.writeText(lastPlainText);
+        const prev = btn.textContent;
+        btn.textContent = "복사됨!";
+        btn.style.color = "var(--fw-blue)";
+        btn.style.borderColor = "var(--fw-blue)";
+        setTimeout(() => {
+          btn.textContent = prev;
+          btn.style.color = "var(--fw-char)";
+          btn.style.borderColor = "var(--fw-border)";
+        }, 1600);
+      } catch {
+        showError("클립보드 복사에 실패했습니다. 브라우저 권한을 확인해 주세요.");
+      }
+    }
+
+    document.getElementById("topicInput").addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        generateBlog();
+      }
+    });
+    document.getElementById("keywordsInput").addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        generateBlog();
+      }
+    });
+  </script>
+</body>
+</html>
